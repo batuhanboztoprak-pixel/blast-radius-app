@@ -1,5 +1,6 @@
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { Redirect, router } from 'expo-router';
+import * as StoreReview from 'expo-store-review';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +16,7 @@ import { RingLegend } from '../components/RingLegend';
 import { BackIcon, LockIcon, ShareIcon } from '../components/icons';
 import { visibleRings } from '../components/rings';
 import { LockedStatCard, PrimaryButton, SecondaryButton, StatCard } from '../components/ui';
-import { FreeTryCard } from '../components/UpsellCards';
+import { FirstStrikeCard, FreeTryCard } from '../components/UpsellCards';
 import { PopulationCard } from '../components/PopulationCard';
 import { t } from '../i18n/core';
 import {
@@ -32,6 +33,7 @@ import {
 import { aftermath, type StageId } from '../physics/aftermath';
 import type { Ring } from '../physics/impact';
 import { presetText } from '../physics/presets';
+import { useEngagement } from '../state/engagement';
 import { usePremium } from '../state/premium';
 import { useSimulation } from '../state/simulation';
 import { useUnits } from '../state/units';
@@ -89,6 +91,36 @@ export default function Result() {
     // Respect the silent switch and never stop the user's music.
     setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
   }, []);
+
+  // Count finished strikes: once per strike (a replay isn't a new one) to show the
+  // first-strike upgrade nudge and, after the second strike, ask for a rating.
+  const engagement = useEngagement();
+  const countedRun = useRef(0);
+  const reviewTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [nudge, setNudge] = useState(false);
+  const runId = run?.id ?? 0;
+  useEffect(() => {
+    if (!engagement.loaded || playedToken === 0 || runId === 0 || countedRun.current === runId) return;
+    countedRun.current = runId;
+    const outcome = engagement.strikeFinished(isPro);
+    if (!outcome) return;
+    if (outcome.showNudge) setNudge(true);
+    if (outcome.askReview) {
+      // Let the result sink in first; Apple's dialog decides whether to show at all.
+      reviewTimer.current = setTimeout(() => {
+        StoreReview.isAvailableAsync()
+          .then((ok) => (ok ? StoreReview.requestReview() : undefined))
+          .catch(() => {});
+      }, 2500);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engagement.loaded, playedToken, runId, isPro]);
+  useEffect(
+    () => () => {
+      if (reviewTimer.current) clearTimeout(reviewTimer.current);
+    },
+    [],
+  );
 
   if (!result || !location) return <Redirect href="/" />;
 
@@ -399,6 +431,8 @@ export default function Result() {
           )}
           <StatCard label={t('result.recurrence')} value={formatYears(result.recurrenceYears)} />
         </View>
+
+        {nudge && !isPro && !freeTry && <FirstStrikeCard onUnlock={() => upsell.openPaywall('compositions', 'first-strike')} />}
 
         {freeTry && (
           <FreeTryCard

@@ -15,6 +15,17 @@ export function FreeTryCard({ presetName, onUnlock }: { presetName: string; onUn
   );
 }
 
+/** Shown once, on a free user's first strike: what Pro adds, without blocking anything. */
+export function FirstStrikeCard({ onUnlock }: { onUnlock: () => void }) {
+  return (
+    <View style={styles.freeTry}>
+      <Text style={styles.freeTryTitle}>{t('nudge.title')}</Text>
+      <Text style={styles.freeTryBody}>{t('nudge.body')}</Text>
+      <PrimaryButton label={t('paywall.unlock')} onPress={onUnlock} style={styles.freeTryButton} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   freeTry: {
     backgroundColor: 'rgba(255,196,74,0.08)',

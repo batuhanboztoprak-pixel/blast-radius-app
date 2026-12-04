@@ -11,12 +11,14 @@ import { PrimaryButton, StepHeader } from '../components/ui';
 import { t } from '../i18n/core';
 import { usePremium } from '../state/premium';
 import { useSimulation } from '../state/simulation';
+import { useWorld } from '../state/world';
 import { useUnits } from '../state/units';
 import { colors, fonts } from '../theme';
 import { useUpsell } from '../upsell/upsell';
 
 export default function Share() {
-  const { result, location } = useSimulation();
+  const { result, location, realAsteroid } = useSimulation();
+  const world = useWorld();
   const { isPro } = usePremium();
   const { run } = useUpsell();
   const { units } = useUnits();
@@ -64,6 +66,8 @@ export default function Share() {
             // Locked rings never go on the card; an ad-unlocked burns ring does.
             rings={visibleRings(result.rings, isPro || !!run?.burns)}
             units={units}
+            deaths={world.lastStrike?.impact.totalDeaths ?? null}
+            realAsteroid={realAsteroid}
             onReady={() => setReady(true)}
           />
         </View>

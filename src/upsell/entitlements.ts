@@ -224,6 +224,7 @@ export type UpgradeSource =
   | 'aftermath-stage'
   | 'home-link'
   | 'welcome'
+  | 'first-strike'
   | 'asteroid-list'
   | 'other';
 
@@ -240,6 +241,7 @@ export const UPGRADE_SOURCES: UpgradeSource[] = [
   'aftermath-stage',
   'home-link',
   'welcome',
+  'first-strike',
   'asteroid-list',
   'other',
 ];
