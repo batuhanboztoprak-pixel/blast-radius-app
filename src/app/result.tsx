@@ -99,8 +99,9 @@ export default function Result() {
   const reviewTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [nudge, setNudge] = useState(false);
   const runId = run?.id ?? 0;
-  useEffect(() => {
-    if (!engagement.loaded || playedToken === 0 || runId === 0 || countedRun.current === runId) return;
+  // Called when a strike has played to the end (an event, not an effect).
+  function countStrike() {
+    if (!engagement.loaded || runId === 0 || countedRun.current === runId) return;
     countedRun.current = runId;
     const outcome = engagement.strikeFinished(isPro);
     if (!outcome) return;
@@ -113,8 +114,7 @@ export default function Result() {
           .catch(() => {});
       }, 2500);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engagement.loaded, playedToken, runId, isPro]);
+  }
   useEffect(
     () => () => {
       if (reviewTimer.current) clearTimeout(reviewTimer.current);
@@ -234,6 +234,7 @@ export default function Result() {
                 // Continent-sized rings read better on the globe once the strike has played.
                 onStrikeEnd={() => {
                   setPlayedToken(token);
+                  countStrike();
                   if (largest >= GLOBE_DEFAULT_ABOVE_M) setView('globe');
                 }}
                 lockedRing={lockedThermal}
